@@ -511,8 +511,8 @@ window.__iniciar=function(){
   function montarAnel(){
     anel.innerHTML='';itens=[];ultimoRot=null;
     var n=ring.length;if(!n){$('destaques').style.display='none';return}
-    var w=Math.min(210,innerWidth*.46),h=w*1.25;
-    var R=Math.max(w*1.2,(w+26)/(2*Math.tan(Math.PI/Math.max(n,3))));
+    var w=Math.min(250,innerWidth*.5),h=w*1.25;
+    var R=Math.max(w*1.65,(w+26)/(2*Math.tan(Math.PI/Math.max(n,3))));
     ring.forEach(function(p,i){
       var d=document.createElement('div');d.className='it';d.style.cssText='width:'+w+'px;height:'+h+'px;left:'+(-w/2)+'px;top:'+(-h/2)+'px';
       d.dataset.a=360/n*i;d.dataset.id=p.id;d.dataset.R=R;d._o=-1;
