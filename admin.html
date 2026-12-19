@@ -111,9 +111,18 @@ label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:upperca
     </div></div>
 
     <div class="sec"><h2>Minha conta</h2><div class="cartao">
-      <label>Trocar minha senha</label>
+      <p style="margin-bottom:14px;color:var(--ink2);font-size:.9rem">E-mail de segurança: <b id="emailAtual" style="font-weight:500;color:var(--ink)">—</b></p>
+      <label>Trocar minha senha (com código enviado ao e-mail)</label>
       <div class="grid2"><div class="campo"><input type="password" id="sAtual" placeholder="Senha atual" autocomplete="current-password" aria-label="Senha atual"></div><div class="campo"><input type="password" id="sNova" placeholder="Senha nova (10+, letras e números)" autocomplete="new-password" aria-label="Senha nova"></div></div>
-      <button class="btn s" id="trocaSenha" type="button">Trocar senha</button>
+      <button class="btn s" id="pedeSenha" type="button">Enviar código para o meu e-mail</button>
+      <div id="passoSenha" style="display:none;margin-top:12px"><div class="campo"><input id="sCodigo" inputmode="numeric" maxlength="6" placeholder="Código de 6 números" autocomplete="one-time-code" aria-label="Código"></div><button class="btn s" id="trocaSenha" type="button">Confirmar troca de senha</button></div>
+      <div style="height:26px"></div>
+      <label>Trocar o e-mail de segurança</label>
+      <div class="grid2"><div class="campo"><input type="password" id="eSenha" placeholder="Senha atual" autocomplete="current-password" aria-label="Senha atual"></div><div class="campo"><input type="email" id="eNovo" placeholder="Novo e-mail" autocomplete="email" aria-label="Novo e-mail"></div></div>
+      <button class="btn s" id="pedeEmail" type="button">Enviar código para o novo e-mail</button>
+      <div id="passoEmail" style="display:none;margin-top:12px"><div class="campo"><input id="eCodigo" inputmode="numeric" maxlength="6" placeholder="Código de 6 números" autocomplete="one-time-code" aria-label="Código"></div><button class="btn s" id="trocaEmail" type="button">Confirmar novo e-mail</button></div>
+      <div style="height:26px"></div>
+      <button class="btn v s" id="sairTodos" type="button">Sair de todos os aparelhos</button>
       <div id="blocoAcessos" style="margin-top:24px"><label>Últimos acessos</label><div id="acessos"></div></div>
     </div></div>
   </div>
@@ -139,7 +148,7 @@ label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:upperca
   var API=(window.CATALOGO||{}).api||'', $=function(i){return document.getElementById(i)};
   var TK=null, EU=null, D=null, foto=null, fotoNova=null, editId=null, tempo=null;
   try{TK=sessionStorage.getItem('tuane_tk');EU=sessionStorage.getItem('tuane_eu')}catch(e){}
-  var MSG={login:'Usuário ou senha incorretos.',bloqueado:'Muitas tentativas erradas. Espere 15 minutos e tente de novo.',sessao:'Sua sessão terminou. Entre de novo.',codigo:'Código inválido ou vencido.',senha_curta:'A senha precisa ter 10 ou mais caracteres.',senha_fraca:'Use letras e números na senha.',senha_atual:'A senha atual não confere.',ocupado:'O sistema está ocupado. Tente de novo.',foto_invalida:'Essa foto não pôde ser usada.',preco_invalido:'Preço inválido.',muitos_produtos:'Limite de peças atingido.'};
+  var MSG={sem_email:'Não há e-mail cadastrado. Fale com o suporte.',email_invalido:'Esse e-mail não parece válido.',aguarde:'Espere 1 minuto para pedir outro código.',login:'Usuário ou senha incorretos.',bloqueado:'Muitas tentativas erradas. Espere 15 minutos e tente de novo.',sessao:'Sua sessão terminou. Entre de novo.',codigo:'Código inválido ou vencido.',senha_curta:'A senha precisa ter 10 ou mais caracteres.',senha_fraca:'Use letras e números na senha.',senha_atual:'A senha atual não confere.',ocupado:'O sistema está ocupado. Tente de novo.',foto_invalida:'Essa foto não pôde ser usada.',preco_invalido:'Preço inválido.',muitos_produtos:'Limite de peças atingido.'};
   function msg(e){return MSG[e]||'Algo deu errado. Tente de novo.'}
   function esc(t){var d=document.createElement('div');d.textContent=t==null?'':t;return d.innerHTML}
   function aviso(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(aviso.t);aviso.t=setTimeout(function(){e.classList.remove('on')},2800)}
@@ -156,7 +165,7 @@ label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:upperca
 
   /* entrar */
   $('fLogin').onsubmit=function(e){e.preventDefault();$('erroLogin').textContent='';$('btLogin').disabled=true;
-    chamar({acao:'entrar',senha:$('lgSenha').value}).then(function(j){TK=j.token;EU='loja';try{sessionStorage.setItem('tuane_tk',TK);sessionStorage.setItem('tuane_eu',EU)}catch(x){}$('lgSenha').value='';abrir()})
+    chamar({acao:'entrar',senha:$('lgSenha').value}).then(function(j){TK=j.token;EU='loja';$('emailAtual').textContent=j.email||'(nenhum)';try{sessionStorage.setItem('tuane_tk',TK);sessionStorage.setItem('tuane_eu',EU)}catch(x){}$('lgSenha').value='';abrir()})
     .catch(function(er){$('erroLogin').textContent=er.message==='sem_servidor'?'Painel ainda não configurado.':msg(er.message)}).then(function(){$('btLogin').disabled=false})};
   $('irPrimeiro').onclick=function(){$('erroPrimeiro').textContent='';tela('telaPrimeiro')};$('voltarLogin').onclick=function(){tela('telaLogin')};
   $('fPrimeiro').onsubmit=function(e){e.preventDefault();$('erroPrimeiro').textContent='';$('btPrimeiro').disabled=true;
@@ -168,7 +177,7 @@ label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:upperca
   /* abrir o painel */
   function abrir(){
     chamar({acao:'carregar',token:TK}).then(function(j){
-      D=j.catalogo;D.publicos=D.publicos||[];D.categorias=D.categorias||[];D.loja=D.loja||{};D.loja.horarios=D.loja.horarios||[];EU=j.usuario;
+      D=j.catalogo;D.publicos=D.publicos||[];D.categorias=D.categorias||[];D.loja=D.loja||{};D.loja.horarios=D.loja.horarios||[];EU=j.usuario;if(j.email)$('emailAtual').textContent=j.email;
       tela('painel');desenhar();carregarAcessos();
     }).catch(function(er){if(er.message==='sessao'){sessaoCaiu()}else{tela('telaLogin');$('erroLogin').textContent=er.message==='sem_servidor'?'Painel ainda não configurado.':msg(er.message)}})
   }
@@ -234,7 +243,14 @@ label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:upperca
     }).catch(function(er){if(er.message==='sessao'){sessaoCaiu()}else aviso(msg(er.message))}).then(function(){bt.disabled=false;bt.textContent='Salvar'})};
 
   /* conta */
-  $('trocaSenha').onclick=function(){chamar({acao:'trocarSenha',token:TK,atual:$('sAtual').value,nova:$('sNova').value}).then(function(){$('sAtual').value='';$('sNova').value='';aviso('Senha trocada!')}).catch(function(er){aviso(msg(er.message))})};
+  function novoToken(t){TK=t;try{sessionStorage.setItem('tuane_tk',t)}catch(e){}}
+  function ocupado(b,t){b.disabled=true;b.dataset.t=b.textContent;b.textContent=t||'Aguarde…';return function(){b.disabled=false;b.textContent=b.dataset.t}}
+  function erroConta(er){if(er.message==='sessao'){sessaoCaiu()}else aviso(msg(er.message))}
+  $('pedeSenha').onclick=function(){var f=ocupado(this,'Enviando…');chamar({acao:'pedirTrocaSenha',token:TK,atual:$('sAtual').value}).then(function(j){$('passoSenha').style.display='block';$('sCodigo').focus();aviso('Código enviado para '+j.para)}).catch(erroConta).then(f)};
+  $('trocaSenha').onclick=function(){var f=ocupado(this);chamar({acao:'trocarSenha',token:TK,atual:$('sAtual').value,nova:$('sNova').value,codigo:$('sCodigo').value}).then(function(j){novoToken(j.token);['sAtual','sNova','sCodigo'].forEach(function(i){$(i).value=''});$('passoSenha').style.display='none';aviso('Senha trocada! Os outros aparelhos foram desconectados.');carregarAcessos()}).catch(erroConta).then(f)};
+  $('pedeEmail').onclick=function(){var f=ocupado(this,'Enviando…');chamar({acao:'pedirTrocaEmail',token:TK,atual:$('eSenha').value,email:$('eNovo').value}).then(function(j){$('passoEmail').style.display='block';$('eCodigo').focus();aviso('Código enviado para '+j.para)}).catch(erroConta).then(f)};
+  $('trocaEmail').onclick=function(){var f=ocupado(this);chamar({acao:'trocarEmail',token:TK,codigo:$('eCodigo').value}).then(function(j){novoToken(j.token);$('emailAtual').textContent=j.email;['eSenha','eNovo','eCodigo'].forEach(function(i){$(i).value=''});$('passoEmail').style.display='none';aviso('E-mail trocado! Os outros aparelhos foram desconectados.');carregarAcessos()}).catch(erroConta).then(f)};
+  $('sairTodos').onclick=function(){if(!confirm('Sair de todos os aparelhos, inclusive este?'))return;chamar({acao:'sairTodos',token:TK}).then(function(){try{sessionStorage.clear()}catch(e){}location.reload()}).catch(erroConta)};
   document.addEventListener('keydown',function(e){if(e.key==='Escape')$('fundo').classList.remove('on')});
 
   if(TK)abrir();else tela('telaLogin');
