@@ -137,7 +137,7 @@ label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:upperca
   <div class="grid2"><div class="campo"><label for="fPreco">Preço (R$)</label><input id="fPreco" inputmode="decimal" placeholder="Ex.: 89,90 (vazio = Consulte)"></div><div class="campo"><label for="fCat">Tipo de peça</label><select id="fCat"></select></div></div>
   <div class="campo"><label for="fPub">Para quem (opcional)</label><select id="fPub"></select></div>
   <div class="campo"><label for="fTams">Tamanhos (separe com vírgula)</label><input id="fTams" placeholder="2, 4, 6, 8"></div>
-  <div class="chk"><label><input type="checkbox" id="fAtivo"> Aparece no site</label><label><input type="checkbox" id="fEsg"> Esgotado</label><label><input type="checkbox" id="fNovo"> Etiqueta "Novo"</label></div>
+  <div class="chk"><label><input type="checkbox" id="fAtivo"> Aparece no site</label><label><input type="checkbox" id="fEsg"> Esgotado</label><label><input type="checkbox" id="fNovo"> Etiqueta "Novo"</label><label><input type="checkbox" id="fDest"> Destaque na roleta 3D (até 10)</label></div>
   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn v s" id="fCancel" type="button">Cancelar</button><button class="btn s" id="fSalvar" type="button">Salvar</button></div>
 </div></div>
 <div id="toast" role="status"></div>
@@ -192,7 +192,7 @@ label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:upperca
   /* telas do painel */
   function desenhar(){
     $('lista').innerHTML=D.produtos.map(function(p){
-      return '<div class="item'+(p.ativo===false?' off':'')+'"><img src="'+esc(p.foto)+'" alt="" loading="lazy" decoding="async"><div><b>'+esc(p.nome)+'</b><small>'+esc((p.publico?p.publico+' · ':'')+p.categoria)+' · '+moeda(p.preco)+(p.ativo===false?' · escondida':'')+(p.esgotado?' · ESGOTADO':'')+'</small></div>'+
+      return '<div class="item'+(p.ativo===false?' off':'')+'"><img src="'+esc(p.foto)+'" alt="" loading="lazy" decoding="async"><div><b>'+esc(p.nome)+'</b><small>'+esc((p.publico?p.publico+' · ':'')+p.categoria)+' · '+moeda(p.preco)+(p.ativo===false?' · escondida':'')+(p.esgotado?' · ESGOTADO':'')+(p.destaque?' · ★ roleta':'')+'</small></div>'+
         '<div class="bt"><button class="btn v s" data-a="ed" data-id="'+esc(p.id)+'">Editar</button><button class="btn v s" data-a="esg" data-id="'+esc(p.id)+'">'+(p.esgotado?'Voltou ao estoque':'Esgotou')+'</button><button class="btn v s" data-a="vis" data-id="'+esc(p.id)+'">'+(p.ativo===false?'Mostrar':'Esconder')+'</button><button class="btn p s" data-a="del" data-id="'+esc(p.id)+'">Excluir</button></div></div>';
     }).join('')||'<p style="color:var(--ink2)">Nenhuma peça ainda. Clique em "+ Nova peça".</p>';
     $('pubs').innerHTML=D.publicos.map(function(c){return '<span class="chip">'+esc(c)+' <button data-pub="'+esc(c)+'" aria-label="Remover '+esc(c)+'">✕</button></span>'}).join('')||'<span style="color:var(--ink2);font-size:.9rem">Nenhum grupo ainda.</span>';
@@ -222,7 +222,7 @@ label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:upperca
     $('fTit').textContent=p?'Editar peça':'Nova peça';$('fNome').value=p?p.nome:'';$('fPreco').value=(p&&p.preco!=null)?String(p.preco).replace('.',','):'';
     $('fCat').innerHTML=D.categorias.map(function(c){return '<option'+(p&&p.categoria===c?' selected':'')+'>'+esc(c)+'</option>'}).join('');
     $('fPub').innerHTML='<option value="">— nenhum —</option>'+D.publicos.map(function(c){return '<option'+(p&&p.publico===c?' selected':'')+'>'+esc(c)+'</option>'}).join('');
-    $('fTams').value=p?(p.tamanhos||[]).join(', '):'';$('fAtivo').checked=p?p.ativo!==false:true;$('fEsg').checked=p?!!p.esgotado:false;$('fNovo').checked=p?!!p.novo:true;
+    $('fTams').value=p?(p.tamanhos||[]).join(', '):'';$('fAtivo').checked=p?p.ativo!==false:true;$('fEsg').checked=p?!!p.esgotado:false;$('fNovo').checked=p?!!p.novo:true;$('fDest').checked=p?!!p.destaque:false;
     $('fFoto').value='';$('prev').hidden=!foto;if(foto)$('prev').src=foto;$('fundo').classList.add('on');$('fNome').focus();
   }
   $('novo').onclick=function(){abrirForm(null)};$('fCancel').onclick=function(){$('fundo').classList.remove('on')};
@@ -237,7 +237,8 @@ label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:upperca
     var bt=$('fSalvar');bt.disabled=true;bt.textContent='Salvando…';
     var enviar=fotoNova?chamar({acao:'foto',token:TK,dados:fotoNova}).then(function(j){return j.url}):Promise.resolve(foto);
     enviar.then(function(url){
-      var o={id:editId||('p'+Date.now()),nome:nome,preco:preco,categoria:$('fCat').value,publico:$('fPub').value,tamanhos:$('fTams').value.split(',').map(function(t){return t.trim()}).filter(Boolean),foto:url,ativo:$('fAtivo').checked,esgotado:$('fEsg').checked,novo:$('fNovo').checked};
+      var o={id:editId||('p'+Date.now()),nome:nome,preco:preco,categoria:$('fCat').value,publico:$('fPub').value,tamanhos:$('fTams').value.split(',').map(function(t){return t.trim()}).filter(Boolean),foto:url,ativo:$('fAtivo').checked,esgotado:$('fEsg').checked,novo:$('fNovo').checked,destaque:$('fDest').checked};
+      var outros=D.produtos.filter(function(x){return x.id!==o.id&&x.destaque}).length;if(o.destaque&&outros>=10){o.destaque=false;aviso('A roleta já tem 10 peças. Tire uma de lá para pôr esta.')}
       if(editId)D.produtos=D.produtos.map(function(x){return x.id===editId?o:x});else D.produtos.unshift(o);
       salvar();$('fundo').classList.remove('on');desenhar();aviso('Peça salva');
     }).catch(function(er){if(er.message==='sessao'){sessaoCaiu()}else aviso(msg(er.message))}).then(function(){bt.disabled=false;bt.textContent='Salvar'})};

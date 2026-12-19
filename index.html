@@ -217,7 +217,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
 .gav-topo{display:flex;justify-content:space-between;align-items:center;padding:22px 24px;border-bottom:1px solid var(--linha)}
 .gav-topo h3{font:400 1.8rem var(--serif)}
 .gav-topo button{width:42px;height:42px;border-radius:50%;border:1px solid var(--linha);background:transparent;cursor:pointer;font-size:1.1rem}
-.gav-lista{flex:1;overflow:auto;padding:10px 24px}
+.gav-meio{flex:1;overflow:auto}.gav-lista{padding:10px 24px}
+.gav-form{padding:6px 24px 18px;display:grid;gap:12px;border-top:1px solid var(--linha)}.gav-form h4{font:400 1.3rem var(--serif);margin-top:14px}.gav-form label{display:grid;gap:5px;font:500 .78rem var(--sans);letter-spacing:.04em;color:var(--ink2)}.gav-form input,.gav-form select,.gav-form textarea{font:400 .95rem var(--sans);color:var(--ink);padding:11px 12px;border:1px solid var(--linha);border-radius:10px;background:#fff;width:100%}.gav-form textarea{resize:vertical;min-height:62px}.gav-form .prev{background:var(--bg2);font-size:.85rem;line-height:1.5;min-height:150px;color:var(--ink)}.gav-form small{font:300 .78rem var(--sans);color:var(--ink2)}.gav-form .err{border-color:#b3261e}
 .gi{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--linha)}
 .gi img{width:64px;height:80px;object-fit:cover;border-radius:12px;background:var(--bg2)}
 .gi b{font:500 1.1rem/1.2 var(--serif);display:block}.gi small{display:block;color:var(--ink2);font-size:.8rem}.gi .pr{font-size:.9rem}
@@ -392,7 +393,18 @@ html.leve .anel .it{box-shadow:0 14px 24px -14px rgba(60,30,20,.55)}
 <div class="gav-fundo" id="gavFundo"></div>
 <aside class="gaveta" id="gaveta" aria-label="Carrinho" aria-hidden="true">
   <div class="gav-topo"><h3>Seu pedido</h3><button id="gavFechar" type="button" aria-label="Fechar carrinho">✕</button></div>
-  <div class="gav-lista" id="gavLista"></div>
+  <div class="gav-meio"><div class="gav-lista" id="gavLista"></div>
+  <div class="gav-form" id="gavForm">
+    <h4>Seus dados para o pedido</h4>
+    <label>Seu nome *<input id="fNome" maxlength="60" autocomplete="name" placeholder="Como podemos te chamar?"></label>
+    <label>Você compra<select id="fTipo"><option>Para uso próprio (varejo)</option><option>Para revender (atacado)</option></select></label>
+    <label>Como prefere receber<select id="fEntrega"><option>Retirar na loja</option><option>Entrega</option></select></label>
+    <label id="fLocalBox" hidden>Bairro e cidade para entrega<input id="fLocal" maxlength="90" placeholder="Ex.: Maurício de Nassau, Caruaru"></label>
+    <label>Forma de pagamento<select id="fPag"><option>A combinar</option><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label>
+    <label>Observação (opcional)<textarea id="fObs" maxlength="300" placeholder="Cor, idade da criança, data que precisa..."></textarea></label>
+    <label>Mensagem que será enviada<textarea id="fPrev" class="prev" readonly aria-live="polite"></textarea></label>
+    <small>Confira acima. Ao tocar em enviar, o WhatsApp abre com essa mensagem pronta.</small>
+  </div></div>
   <div class="gav-rodape"><div class="gav-total" id="gavTotal"></div><button class="btn" id="gavEnviar" type="button">Enviar pedido no WhatsApp</button><button class="btn vazio" id="gavLimpar" type="button">Limpar carrinho</button></div>
 </aside>
 <div id="aviso" role="status"></div>
@@ -471,6 +483,8 @@ window.__iniciar=function(){
   [].forEach.call($('infos').children,function(li,i){rev(li,'right',i*110)});
 
   var ativos=D.produtos.filter(function(p){return p.ativo!==false});
+  var ring=ativos.filter(function(p){return p.destaque&&!p.esgotado}).slice(0,10);
+  if(!ring.length)ring=ativos.filter(function(p){return !p.esgotado}).slice(0,8);
 
   /* ===== vitrine do topo: só a 1ª foto na hora; o resto depois que a página assentou ===== */
   var mh=$('molduraHero'), ix=0, imgs=[];
@@ -496,10 +510,10 @@ window.__iniciar=function(){
   function carregarAnel(){anelCarregado=true;itens.forEach(function(d){var i=d.firstChild;if(i.dataset.src&&!i.src)i.src=i.dataset.src})}
   function montarAnel(){
     anel.innerHTML='';itens=[];ultimoRot=null;
-    var n=ativos.length;if(!n){$('destaques').style.display='none';return}
+    var n=ring.length;if(!n){$('destaques').style.display='none';return}
     var w=Math.min(210,innerWidth*.46),h=w*1.25;
     var R=Math.max(w*1.2,(w+26)/(2*Math.tan(Math.PI/Math.max(n,3))));
-    ativos.forEach(function(p,i){
+    ring.forEach(function(p,i){
       var d=document.createElement('div');d.className='it';d.style.cssText='width:'+w+'px;height:'+h+'px;left:'+(-w/2)+'px;top:'+(-h/2)+'px';
       d.dataset.a=360/n*i;d.dataset.id=p.id;d.dataset.R=R;d._o=-1;
       var im=new Image();im.alt=p.nome;im.decoding='async';im.draggable=false;im.dataset.src=p.foto;ao(im);d.appendChild(im);
@@ -659,7 +673,7 @@ window.__iniciar=function(){
     $('gavLista').innerHTML=cart.length?cart.map(function(it,i){var p=prodPor(it.id)||{};
       return '<div class="gi"><img src="'+esc(p.foto)+'" alt=""><div><b>'+esc(p.nome)+'</b>'+(it.tam?'<small>Tamanho '+esc(it.tam)+'</small>':'')+'<span class="pr">'+moeda(p.preco)+'</span></div><div class="q"><button type="button" data-k="-" data-i="'+i+'" aria-label="Menos">−</button><span>'+it.qtd+'</span><button type="button" data-k="+" data-i="'+i+'" aria-label="Mais">+</button></div><button type="button" class="rm" data-k="x" data-i="'+i+'">Remover</button></div>'}).join(''):'<p class="gav-vazio">Seu carrinho está vazio.<br>Escolha uma peça e toque em "Adicionar ao carrinho".</p>';
     var r=totalC();$('gavTotal').innerHTML=cart.length?'<span>Total</span><span>'+(r.t>0?moeda(r.t):'A combinar')+'</span>'+(r.sem&&r.t>0?'<small style="flex-basis:100%">+ '+r.sem+' item(ns) com valor a combinar</small>':''):'';
-    $('gavEnviar').disabled=!cart.length;$('gavLimpar').disabled=!cart.length;
+    $('gavEnviar').disabled=!cart.length;$('gavLimpar').disabled=!cart.length;$('gavForm').style.display=cart.length?'grid':'none';previa();
   }
   function gaveta(v){$('gaveta').classList.toggle('on',v);$('gavFundo').classList.toggle('on',v);$('gaveta').setAttribute('aria-hidden',v?'false':'true');if(v)renderC()}
   $('mAdd').onclick=function(){
@@ -675,14 +689,27 @@ window.__iniciar=function(){
     if(b.dataset.k==='+')it.qtd=Math.min(20,it.qtd+1);else if(b.dataset.k==='-')it.qtd=Math.max(1,it.qtd-1);else cart.splice(i,1);
     salvarC();renderC()});
   $('gavLimpar').onclick=function(){cart=[];salvarC();renderC()};
+  var KF='tuane_dados_v1',dados={};try{dados=JSON.parse(localStorage.getItem(KF)||'{}')}catch(e){dados={}}
+  var CAMPOS={fNome:'nome',fTipo:'tipo',fEntrega:'entrega',fLocal:'local',fPag:'pag',fObs:'obs'};
+  Object.keys(CAMPOS).forEach(function(id){var el=$(id);if(dados[CAMPOS[id]])el.value=dados[CAMPOS[id]];
+    el.addEventListener('input',function(){dados[CAMPOS[id]]=el.value;try{localStorage.setItem(KF,JSON.stringify(dados))}catch(e){}el.classList.remove('err');previa()});
+    el.addEventListener('change',function(){dados[CAMPOS[id]]=el.value;try{localStorage.setItem(KF,JSON.stringify(dados))}catch(e){}previa()})});
+  function previa(){$('fLocalBox').hidden=$('fEntrega').value!=='Entrega';$('fPrev').value=cart.length?textoPedido():''}
   function textoPedido(){
-    var r=totalC(),l=['Olá! Quero fazer um pedido pelo site:',''];
+    var r=totalC(),nome=$('fNome').value.trim(),l=['Olá! Aqui é '+(nome||'[seu nome]')+'. Quero fazer um pedido pelo site:',''];
     cart.forEach(function(it){var p=prodPor(it.id)||{};l.push('• '+it.qtd+'x '+p.nome+(it.tam?' (tam. '+it.tam+')':'')+' - '+moeda(p.preco))});
     l.push('');if(r.t>0)l.push('Total: '+moeda(r.t)+(r.sem?' + '+r.sem+' item(ns) a combinar':''));
-    l.push('Pode confirmar se tem disponível? Obrigado(a)!');return l.join('\n');
+    l.push('Compra: '+$('fTipo').value);
+    l.push('Recebimento: '+$('fEntrega').value+($('fEntrega').value==='Entrega'&&$('fLocal').value.trim()?' - '+$('fLocal').value.trim():''));
+    l.push('Pagamento: '+$('fPag').value);
+    if($('fObs').value.trim())l.push('Obs.: '+$('fObs').value.trim());
+    l.push('');l.push('Pode confirmar se tem disponível? Obrigado(a)!');return l.join('\n');
   }
   $('gavEnviar').onclick=function(){
-    if(!cart.length)return;var msg=textoPedido(),num=String(L.numero||'').replace(/\D/g,'');
+    if(!cart.length)return;
+    if(!$('fNome').value.trim()){$('fNome').classList.add('err');$('fNome').focus();avisar('Coloque seu nome para enviar');return}
+    if($('fEntrega').value==='Entrega'&&!$('fLocal').value.trim()){$('fLocal').classList.add('err');$('fLocal').focus();avisar('Diga o bairro e a cidade da entrega');return}
+    var msg=textoPedido(),num=String(L.numero||'').replace(/\D/g,'');
     if(num.length>=10){window.open('https://wa.me/'+(num.indexOf('55')===0&&num.length>=12?num:'55'+num)+'?text='+encodeURIComponent(msg),'_blank','noopener')}
     else{
       try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg);else{var t=document.createElement('textarea');t.value=msg;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}}catch(x){}
