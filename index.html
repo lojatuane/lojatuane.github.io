@@ -395,15 +395,10 @@ html.leve .anel .it{box-shadow:0 14px 24px -14px rgba(60,30,20,.55)}
   <div class="gav-topo"><h3>Seu pedido</h3><button id="gavFechar" type="button" aria-label="Fechar carrinho">✕</button></div>
   <div class="gav-meio"><div class="gav-lista" id="gavLista"></div>
   <div class="gav-form" id="gavForm">
-    <h4>Seus dados para o pedido</h4>
-    <label>Seu nome *<input id="fNome" maxlength="60" autocomplete="name" placeholder="Como podemos te chamar?"></label>
-    <label>Você compra<select id="fTipo"><option>Para uso próprio (varejo)</option><option>Para revender (atacado)</option></select></label>
-    <label>Como prefere receber<select id="fEntrega"><option>Retirar na loja</option><option>Entrega</option></select></label>
-    <label id="fLocalBox" hidden>Bairro e cidade para entrega<input id="fLocal" maxlength="90" placeholder="Ex.: Maurício de Nassau, Caruaru"></label>
-    <label>Forma de pagamento<select id="fPag"><option>A combinar</option><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label>
-    <label>Observação (opcional)<textarea id="fObs" maxlength="300" placeholder="Cor, idade da criança, data que precisa..."></textarea></label>
+    <h4>Sua mensagem</h4>
     <label>Mensagem que será enviada<textarea id="fPrev" class="prev" readonly aria-live="polite"></textarea></label>
-    <small>Confira acima. Ao tocar em enviar, o WhatsApp abre com essa mensagem pronta.</small>
+    <label>Observações (opcional)<textarea id="fObs" maxlength="300" placeholder="Cor, idade da criança, data que precisa, retirar ou entrega..."></textarea></label>
+    <small>Ao tocar em enviar, o WhatsApp abre com essa mensagem pronta.</small>
   </div></div>
   <div class="gav-rodape"><div class="gav-total" id="gavTotal"></div><button class="btn" id="gavEnviar" type="button">Enviar pedido no WhatsApp</button><button class="btn vazio" id="gavLimpar" type="button">Limpar carrinho</button></div>
 </aside>
@@ -690,25 +685,19 @@ window.__iniciar=function(){
     salvarC();renderC()});
   $('gavLimpar').onclick=function(){cart=[];salvarC();renderC()};
   var KF='tuane_dados_v1',dados={};try{dados=JSON.parse(localStorage.getItem(KF)||'{}')}catch(e){dados={}}
-  var CAMPOS={fNome:'nome',fTipo:'tipo',fEntrega:'entrega',fLocal:'local',fPag:'pag',fObs:'obs'};
+  var CAMPOS={fObs:'obs'};
   Object.keys(CAMPOS).forEach(function(id){var el=$(id);if(dados[CAMPOS[id]])el.value=dados[CAMPOS[id]];
-    el.addEventListener('input',function(){dados[CAMPOS[id]]=el.value;try{localStorage.setItem(KF,JSON.stringify(dados))}catch(e){}el.classList.remove('err');previa()});
-    el.addEventListener('change',function(){dados[CAMPOS[id]]=el.value;try{localStorage.setItem(KF,JSON.stringify(dados))}catch(e){}previa()})});
-  function previa(){$('fLocalBox').hidden=$('fEntrega').value!=='Entrega';$('fPrev').value=cart.length?textoPedido():''}
+    el.addEventListener('input',function(){dados[CAMPOS[id]]=el.value;try{localStorage.setItem(KF,JSON.stringify(dados))}catch(e){}previa()})});
+  function previa(){$('fPrev').value=cart.length?textoPedido():''}
   function textoPedido(){
-    var r=totalC(),nome=$('fNome').value.trim(),l=['Olá! Aqui é '+(nome||'[seu nome]')+'. Quero fazer um pedido pelo site:',''];
+    var r=totalC(),l=['Olá! Quero fazer um pedido pelo site:',''];
     cart.forEach(function(it){var p=prodPor(it.id)||{};l.push('• '+it.qtd+'x '+p.nome+(it.tam?' (tam. '+it.tam+')':'')+' - '+moeda(p.preco))});
     l.push('');if(r.t>0)l.push('Total: '+moeda(r.t)+(r.sem?' + '+r.sem+' item(ns) a combinar':''));
-    l.push('Compra: '+$('fTipo').value);
-    l.push('Recebimento: '+$('fEntrega').value+($('fEntrega').value==='Entrega'&&$('fLocal').value.trim()?' - '+$('fLocal').value.trim():''));
-    l.push('Pagamento: '+$('fPag').value);
     if($('fObs').value.trim())l.push('Obs.: '+$('fObs').value.trim());
-    l.push('');l.push('Pode confirmar se tem disponível? Obrigado(a)!');return l.join('\n');
+    l.push('');l.push('Pode confirmar se tem disponível? Obrigado(a)!');return l.join(String.fromCharCode(10));
   }
   $('gavEnviar').onclick=function(){
     if(!cart.length)return;
-    if(!$('fNome').value.trim()){$('fNome').classList.add('err');$('fNome').focus();avisar('Coloque seu nome para enviar');return}
-    if($('fEntrega').value==='Entrega'&&!$('fLocal').value.trim()){$('fLocal').classList.add('err');$('fLocal').focus();avisar('Diga o bairro e a cidade da entrega');return}
     var msg=textoPedido(),num=String(L.numero||'').replace(/\D/g,'');
     if(num.length>=10){window.open('https://wa.me/'+(num.indexOf('55')===0&&num.length>=12?num:'55'+num)+'?text='+encodeURIComponent(msg),'_blank','noopener')}
     else{
